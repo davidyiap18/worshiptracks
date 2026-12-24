@@ -102,27 +102,51 @@ function drumCard(s){
  }
 }
 
-/* Clear per-bar drum editor: every bar is directly selectable; no hidden advanced-mode toggle. */
+/* Compact range-based drum editor: assign one groove to one or more bars at once. */
 function drumRow(s,p,i,c){
- const bars=Array.from({length:p.bars},(_,k)=>{
+ const getBars=()=>Array.from({length:p.bars},(_,k)=>{
   const x=(p.cuts||[]).filter(x=>x.bar<=k+1).sort((a,b)=>a.bar-b.bar).at(-1);
   return x?x.dr:p.dr||'';
  });
- const apply=()=>{
+ const summary=()=>{
+  const bars=getBars(),groups=[];
+  for(let k=0;k<bars.length;k++){
+   const dr=bars[k]||'';
+   const last=groups[groups.length-1];
+   if(last&&last.dr===dr)last.end=k+1;
+   else groups.push({start:k+1,end:k+1,dr});
+  }
+  return groups.map(g=>{
+   const range=g.start===g.end?String(g.start):g.start+'–'+g.end;
+   const label=g.dr?(BEATS[g.dr]||PERC[g.dr]||g.dr):'No drums';
+   return range+': '+label;
+  }).join('   ·   ');
+ };
+ const summaryRow=row(c);
+ el('small',{textContent:'Current arrangement: '+summary()},summaryRow);
+ const rangeRow=row(c);
+ field('Bars to assign (e.g. 1-2, 4)',rangeRow,p.rangeText||('1-'+Math.min(2,p.bars)),v=>{p.rangeText=v;save()},'text');
+ const grooveRow=row(c);
+ beatPick(grooveRow,'Drum groove',s,p.name,p.pendingGroove||p.dr||'',1,v=>{p.pendingGroove=v;save();draw()});
+ btn('Apply groove to bars',row(c),()=>{
+  const raw=String(p.rangeText||('1-'+Math.min(2,p.bars)));
+  const chosen=new Set();
+  let valid=true;
+  for(const token of raw.split(',')){
+   const m=token.trim().match(/^(\\d+)(?:\\s*-\\s*(\\d+))?$/);
+   if(!m){valid=false;break;}
+   const a=Number(m[1]),b=Number(m[2]||m[1]);
+   if(a<1||b<a||b>p.bars){valid=false;break;}
+   for(let n=a;n<=b;n++)chosen.add(n-1);
+  }
+  if(!valid||!chosen.size){show('Enter valid bar numbers, e.g. 1-2, 4. This section has '+p.bars+' bars.');return;}
+  const bars=getBars(),groove=p.pendingGroove||'';
+  chosen.forEach(k=>bars[k]=groove);
   p.dr=bars[0];
   p.cuts=bars.flatMap((dr,k)=>k&&dr!==bars[k-1]?[{bar:k+1,dr}]:[]);
+  p.pendingGroove=groove;
   syncLive(s,p,i);save();draw();
- };
- const r=row(c);
- el('small',{textContent:'Choose a bar, then select its drum groove. You can give every bar a different feel.'},r);
- const selected=Math.max(0,Math.min(p.bars-1,Number(p.activeBar)||0));
- pick('Bar to edit',row(c),Array.from({length:p.bars},(_,k)=>['Bar '+(k+1),String(k)]),String(selected),v=>{p.activeBar=Number(v);save();draw()});
- beatPick(row(c),'Groove for bar '+(selected+1),s,p.name,bars[selected],1,v=>{bars[selected]=v;p.byBar=true;apply()});
- if(p.bars>1){
-  btn('Apply bar '+(selected+1)+' groove to all '+p.bars+' bars',row(c),()=>{
-   bars.fill(bars[selected]);p.byBar=false;apply();
-  },'link');
- }
+ },'');
  btn('▶ Preview section',row(c),async()=>{
   await init();await ac.resume();await kitReady;hush();
   const one={...s,quick:false,parts:[p]},start=ac.currentTime+.1;
