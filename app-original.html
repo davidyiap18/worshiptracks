@@ -876,7 +876,9 @@ function gate(){$('gate')?.remove();if(ses?.me?.approved)return;const g=el('div'
 const msg=text=>el('p',{textContent:text},c);
 if(ses){msg('Your account is waiting for the admin to approve it.');btn('Check again',c,refresh,'on');btn('Sign out',c,signOut,'link');return}
 msg('Sign in once and this device remembers you.');if(authError)msg(authError);
-btn('Continue with Google',c,()=>{const t=window.top.location;t.href=SB+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(t.origin+t.pathname)},'on')}
+btn('Continue with Google',c,()=>{const t=window.top.location;t.href=SB+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(t.origin+t.pathname)},'on')
+// Google's own hosted G logo, on a white button. If it can't load, the button keeps just the text.
+const gb=c.querySelector('button');gb.classList.add('google');const gi=el('img',{alt:'',width:20,height:20});gi.onerror=()=>gi.remove();gi.src='https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg';gb.prepend(gi)}
 async function refresh(){if(!ses)return gate();try{await loadTeam()}catch(e){show(e.message)}gate();draw()}
 const nameOf=id=>team.users.find(u=>u.id===id)?.name||'Someone';
 async function act(fn,done){try{await fn();await loadTeam();draw();if(done)show(done)}catch(e){show(e.message)}}
@@ -900,10 +902,36 @@ for(const id of [s.owner,...s.members].filter(x=>x!==ses.user.id)){const l=el('l
 btn('Post comment',row(c),()=>body.value.trim()&&act(()=>call('/rest/v1/comments','POST',{share_id:s.id,song:song.value,body:body.value.trim(),tags})),'on')}
 btn('Refresh',c,refresh,'link')}
 V.settings=(f=>()=>{f();accountCard()})(V.settings);V.setlist=(f=>()=>{f();teamCard()})(V.setlist);
-el('style',{textContent:'#gate{position:fixed;inset:0;z-index:99;overflow:auto;background:linear-gradient(160deg,#6d5ae6,#1d1540);display:grid;place-items:center;padding:20px}.gbox{background:#fff;color:#111;border-radius:22px;padding:22px;width:100%;max-width:340px;display:grid;gap:10px}.gbox input,.gbox button{width:100%;box-sizing:border-box}.gbox h2,.gbox p{margin:0}'},document.head);
+el('style',{textContent:'.gbox button.google{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #747775;font-weight:600}#gate{position:fixed;inset:0;z-index:99;overflow:auto;background:linear-gradient(160deg,#6d5ae6,#1d1540);display:grid;place-items:center;padding:20px}.gbox{background:#fff;color:#111;border-radius:22px;padding:22px;width:100%;max-width:340px;display:grid;gap:10px}.gbox input,.gbox button{width:100%;box-sizing:border-box}.gbox h2,.gbox p{margin:0}'},document.head);
 let authError='';
 (async()=>{const t=window.top,h=new URLSearchParams(t.location.hash.slice(1));
 if(h.get('access_token')||h.get('error')){t.history.replaceState(null,'',t.location.pathname+t.location.search);if(h.get('access_token')){ses={access_token:h.get('access_token'),refresh_token:h.get('refresh_token')};try{ses.user=await call('/auth/v1/user');keep()}catch(e){authError=e.message;ses=null}}else authError=h.get('error_description')||'Google sign-in failed.'}
 gate();if(ses)refresh()})();
 
+
+// ---- "Stage lights" look: colour, layout and motion only ----
+el('link',{rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap'},document.head);
+el('style',{textContent:`
+:root,:root:not([data-theme=light]),:root[data-theme=dark]{color-scheme:dark;--bg:#0b0a14;--ink:#f6f4ff;--card:#17152a;--line:#ffffff1a;--mute:#a7a3c4;--on:#7c5cff;--onInk:#fff;--grad:linear-gradient(135deg,#7c5cff,#c850c0 55%,#ff7a59)}
+body{background:radial-gradient(90% 45% at 0 0,#3b237a88,transparent),radial-gradient(80% 40% at 100% 8%,#8a2b6b66,transparent),var(--bg) fixed;font-family:Outfit,-apple-system,system-ui,sans-serif;font-size:16px}
+header{display:flex;align-items:center;gap:12px;font-size:.85rem;color:var(--ink)}
+.c,.card{background:linear-gradient(180deg,#ffffff12,#ffffff08),#141226cc;border:1px solid var(--line);border-radius:24px;box-shadow:0 14px 40px #0006;backdrop-filter:blur(14px)}
+main.enter>*{animation:rise .4s cubic-bezier(.2,.8,.2,1) backwards}main.enter>:nth-child(2){animation-delay:.06s}main.enter>:nth-child(3){animation-delay:.12s}main.enter>:nth-child(n+4){animation-delay:.18s}@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+h2,h3{letter-spacing:-.01em}h3{font-size:1.1rem;margin-bottom:6px}
+button,input,select,textarea,a.b{border-radius:14px;background:#ffffff0d;color:var(--ink);transition:background .2s,border-color .2s,transform .12s,box-shadow .2s}
+button:hover{background:#ffffff1a}button:active{transform:scale(.95);opacity:1}
+button:focus-visible,input:focus,select:focus,textarea:focus{outline:2px solid #a893ff;outline-offset:1px}
+.on,#composer>button.on,.chips button.sel{background:var(--grad)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 6px 20px #7c5cff55}
+.hero{font-weight:700;font-size:6.5rem;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:4px}
+.keys button{border-radius:18px;font-weight:600}
+footer{background:#121022e6;backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:28px 28px 0 0;box-shadow:0 -12px 40px #0008}
+#play{font-weight:700;min-height:48px}body.playing #play{animation:beat var(--beat,.83s) ease-out infinite}@keyframes beat{0%{box-shadow:0 0 0 0 #c850c0aa}100%{box-shadow:0 0 0 12px #c850c000}}
+nav button{border:0;background:none;color:var(--mute);font-size:.78rem}nav button.on{background:#7c5cff2e!important;box-shadow:none;color:#fff!important}
+nav button::before{display:block;font-size:1.15rem;line-height:1.2}nav button:nth-child(1)::before{content:'♪'}nav button:nth-child(2)::before{content:'♬'}nav button:nth-child(3)::before{content:'⌕'}nav button:nth-child(4)::before{content:'⚙'}
+details.dr{background:#7c5cff14;border-color:#7c5cff55}#composer,#toast{background:#1b1834;border:1px solid var(--line)}
+.gbox button.google{background:#fff!important;color:#1f1f1f!important}#gate{background:radial-gradient(circle at 20% 10%,#7c5cff,transparent 55%),radial-gradient(circle at 90% 90%,#c850c0,transparent 50%),#0b0a14}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}`},document.head);
+// Animate only when changing screens (not on every edit); pulse Play in time while playing.
+let lastView;draw=(f=>function(){f();if(view!==lastView){lastView=view;const m=$('main');m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');setTimeout(()=>m.classList.remove('enter'),700)}})(draw);
+setInterval(()=>{document.body.classList.toggle('playing',!!P);if(P)document.body.style.setProperty('--beat',60/P.s.bpm+'s')},300);draw();
 </script></body></html>
