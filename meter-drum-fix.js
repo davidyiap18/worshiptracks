@@ -153,3 +153,107 @@ function drumRow(s,p,i,c){
   for(let b=0;b<p.bars;b++)liveDrums(one,b,start+b*barLen(s));
  },'link');
 }
+
+
+/* Drums are a post-recording layer: keep them silent during the live singing take. */
+function liveDrums(s,b,t){}
+
+/* Build a compact, editable drum arrangement from the sections actually captured. */
+function takeDrumGroups(t){
+ const groups=new Map();
+ for(const e of (t.log||[])){
+  const src=current(e.s),parts=drumParts(src);
+  let at=0;
+  for(let i=0;i<parts.length;i++){
+   const p=parts[i];
+   if(e.b>=at&&e.b<at+p.bars){
+    const key=(src.quick?'quick':src.n)+'::'+i;
+    if(!groups.has(key))groups.set(key,{src,p,index:i,name:src.quick?'Quick track':src.n,part:p});
+    break;
+   }
+   at+=p.bars;
+  }
+ }
+ return [...groups.values()];
+}
+function drumTakeEditor(t,c){
+ const groups=takeDrumGroups(t);
+ const wrap=el('div',{className:'c'},c);
+ el('h3',{textContent:'Add drums after recording'},wrap);
+ el('small',{textContent:'Your singing and backing track are recorded first, without drums. Assign or revise grooves below at any time; changes remain editable.'},wrap);
+ if(!groups.length){el('p',{textContent:'Record while the song is playing to create a timeline for drum arrangement.'},wrap);return}
+ for(const g of groups){
+  const p=g.part;
+  const head=row(wrap);
+  el('b',{textContent:g.name+' · '+p.name+' ('+p.bars+' bars)'},head);
+  const bars=Array.from({length:p.bars},(_,k)=>{
+   const x=(p.cuts||[]).filter(x=>x.bar<=k+1).sort((a,b)=>a.bar-b.bar).at(-1);
+   return x?x.dr:p.dr||'';
+  });
+  const summary=()=>{
+   const out=[];
+   for(let k=0;k<bars.length;k++){
+    const last=out[out.length-1];
+    if(last&&last.dr===bars[k])last.end=k+1;
+    else out.push({start:k+1,end:k+1,dr:bars[k]});
+   }
+   return out.map(x=>(x.start===x.end?x.start:x.start+'–'+x.end)+': '+(x.dr?(BEATS[x.dr]||PERC[x.dr]||x.dr):'No drums')).join(' · ');
+  };
+  el('small',{textContent:'Arrangement: '+summary()},row(wrap));
+  const edit=row(wrap);
+  field('Bars (e.g. 1-2, 4)',edit,'1-'+p.bars,v=>{p._editRange=v;save()},'text');
+  const options=[['','No drums'],...Object.entries(BEATS).map(([k,v])=>[k,v]),...Object.entries(PERC).map(([k,v])=>[k,v])];
+  pick('Groove',row(wrap),options,p.dr||'',v=>{p._editGroove=v;save()});
+  btn('Apply to selected bars',row(wrap),()=>{
+   const raw=String(p._editRange||'1-'+p.bars),chosen=new Set();let valid=true;
+   for(const token of raw.split(',')){
+    const m=token.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+    if(!m){valid=false;break}
+    const a=Number(m[1]),b=Number(m[2]||m[1]);
+    if(a<1||b<a||b>p.bars){valid=false;break}
+    for(let n=a;n<=b;n++)chosen.add(n-1);
+   }
+   if(!valid||!chosen.size){show('Enter valid bars, e.g. 1-2, 4. This section has '+p.bars+' bars.');return}
+   const groove=p._editGroove!==undefined?p._editGroove:(p.dr||'');
+   chosen.forEach(k=>bars[k]=groove);
+   p.dr=bars[0]||'';
+   p.cuts=bars.flatMap((dr,k)=>k&&dr!==bars[k-1]?[{bar:k+1,dr}]:[]);
+   delete p._editRange;delete p._editGroove;
+   save();draw();
+  },'link');
+ }
+}
+function drumCard(s){/* intentionally hidden until a live take has been recorded */}
+function recorder_(c,simple){
+ el('h3',{textContent:'Record live'},c);
+ if(take?.done){
+  drumTakeEditor(take,c);
+  const names=[['mix','One mix (MP3)'],['all','All tracks separately'],['0','Pads only'],...(take.simple?[]:[['1','Cues only']]),['2','Click only'],...(take.mic?[['3','My recording only']]:[]),...(takeHasDrums(take)?[['4','Drums only']]:[])];
+  if(!names.some(x=>x[0]===recPick))recPick='mix';
+  pick('Export as',c,names,recPick,v=>{recPick=v;halt();draw()});
+  if(recPick==='mix'){
+   for(const n of[0,...(take.simple?[]:[1]),2,...(take.mic?[3]:[]),...(takeHasDrums(take)?[4]:[])]){
+    const i=field(LEVELS[n]+' '+opt.mix[n]+'%',c,100,()=>{},'range');i.max=200;i.value=opt.mix[n];
+    i.oninput=()=>{opt.mix[n]=+i.value;i.parentNode.firstChild.textContent=LEVELS[n]+' '+i.value+'%';halt();save()};
+   }
+   btn(preview?'Stop preview':'▶ Preview mix',row(c),async()=>{
+    if(preview){halt();return draw()}
+    show('Mixing…');await ac.resume();await drumTrack(take);await eqTake(take);
+    const[L,R]=mixdown(take),b=ac.createBuffer(2,L.length,ac.sampleRate);
+    b.copyToChannel(L,0);b.copyToChannel(R,1);preview=ac.createBufferSource();preview.buffer=b;preview.connect(ac.destination);
+    preview.onended=()=>{preview=null};preview.start();draw();show('Previewing your mix');
+   });
+  }
+  if(take.mic)field('Fine-tune my timing (ms). Higher moves it earlier',c,opt.nudge??0,v=>{opt.nudge=num(v,-300,300,0);halt();save()},'number');
+  eqCard(c);const r=row(c);
+  btn('Save',r,()=>{halt();saveTake()},'on');
+  btn('Discard',r,e=>{const x=e.target;if(x.dataset.a){halt();take=null;draw()}else{x.dataset.a=1;x.textContent='Tap again to discard'}});
+  return;
+ }
+ if(!take)btn('Mic: '+(opt.mic?'on':'off'),row(c),()=>{opt.mic=!opt.mic;save();draw()},opt.mic?'on':'');
+ btn(!take?'Record':take.nodes?'Stop recording':'Ready: press Play (tap to cancel)',row(c),()=>{
+  if(!take)record_(simple);
+  else if(take.nodes){release_(take);take.done=true;if(!take.data[0].length)take=null;draw()}
+  else{release_(take);take=null;draw()}
+ },take?'on':'');
+}
