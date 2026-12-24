@@ -99,3 +99,38 @@ function drumCard(s){
   drumVolume(d);eqCard(d);
  }
 }
+
+/* Compact drum editor: one groove per section by default; advanced bar editing shows one bar at a time. */
+function drumRow(s,p,i,c){
+ const bars=Array.from({length:p.bars},(_,k)=>{
+  const x=(p.cuts||[]).filter(x=>x.bar<=k+1).sort((a,b)=>a.bar-b.bar).at(-1);
+  return x?x.dr:p.dr||'';
+ });
+ const apply=()=>{
+  p.dr=bars[0];
+  p.cuts=bars.flatMap((dr,k)=>k&&dr!==bars[k-1]?[{bar:k+1,dr}]:[]);
+  syncLive(s,p,i);save();draw();
+ };
+ const mixed=bars.some(x=>x!==bars[0]);
+ if(!p.byBar&&!mixed){
+  beatPick(row(c),'Drum groove',s,p.name,bars[0],p.bars,v=>{bars.fill(v);apply()});
+ }else{
+  p.byBar=true;
+  const selected=Math.max(0,Math.min(p.bars-1,Number(p.activeBar)||0));
+  const r=row(c);
+  pick('Bar',r,Array.from({length:p.bars},(_,k)=>[String(k),String(k+1)]),String(selected),v=>{p.activeBar=Number(v);save();draw()});
+  beatPick(r,'Groove',s,p.name,bars[selected],1,v=>{bars[selected]=v;apply()});
+  btn('▶ Preview section',row(c),async()=>{
+   await init();await ac.resume();await kitReady;hush();
+   const one={...s,quick:false,parts:[p]},start=ac.currentTime+.1;
+   for(let b=0;b<p.bars;b++)liveDrums(one,b,start+b*barLen(s));
+  },'link');
+ }
+ if(p.bars>1){
+  btn(p.byBar||mixed?'Use one groove for section':'Customize individual bars',row(c),()=>{
+   if(p.byBar||mixed){p.byBar=false;p.cuts=[];bars.fill(bars[0]);}
+   else{p.byBar=true;p.activeBar=0;}
+   apply();
+  },'link');
+ }
+}
