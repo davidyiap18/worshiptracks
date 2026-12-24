@@ -225,7 +225,7 @@ function drumTakeEditor(t,c){
 }
 function drumCard(s){/* intentionally hidden until a live take has been recorded */}
 /* Keep drum level with the other global mix controls on Settings. */
-const _settingsView=V.settings;V.settings=function(){_settingsView();drumVolume($('main').lastElementChild||$('main'))};
+const _settingsView=V.settings;V.settings=function(){_settingsView();const c=$('main').lastElementChild||$('main');if(!c.querySelector('[data-drum-volume]')){const h=el('h3',{textContent:'Drum volume'},c);h.style.marginTop='18px';const v=field('Drum volume',c,opt.dvol??100,x=>{opt.dvol=+x;save()},'range');v.dataset.drumVolume='true';v.min=0;v.max=200;v.step=1;v.value=opt.dvol??100;v.oninput=()=>{opt.dvol=+v.value;save()}}};
 function recorder_(c,simple){
  el('h3',{textContent:'Record live'},c);
  if(take?.done){
