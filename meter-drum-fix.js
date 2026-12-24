@@ -90,8 +90,10 @@ function drumCard(s){
  const ps=s.dp=s.dp||[],done=()=>{save();draw()};
  ps.forEach((p,i)=>{
   const r=row(d);pick('Section '+(i+1),r,NAMES.map(n=>[n,n]),p.name,v=>{p.name=v;done()});
-  field('Bars',r,p.bars,v=>{p.bars=num(v,1,128,4);done()},'number');
-  btn('✕',r,()=>{ps.splice(i,1);done()},'s');drumRow(s,p,i,d);
+  field('Bars',r,p.bars,v=>{p.bars=num(v,1,128,4);p.activeBar=Math.min(Number(p.activeBar)||0,p.bars-1);done()},'number');
+  btn('✕',r,()=>{ps.splice(i,1);done()},'s');
+  btn('+ Add bar',row(d),()=>{if(p.bars<128){p.bars++;done()}},'link');
+  drumRow(s,p,i,d);
  });
  btn('+ Add section',row(d),()=>{const n=ps.length?'Chorus':'Verse';ps.push({name:n,bars:8,dr:suggest(n)[0]});done()});
  if(hasDrums(s)){
@@ -100,7 +102,7 @@ function drumCard(s){
  }
 }
 
-/* Compact drum editor: one groove per section by default; advanced bar editing shows one bar at a time. */
+/* Clear per-bar drum editor: every bar is directly selectable; no hidden advanced-mode toggle. */
 function drumRow(s,p,i,c){
  const bars=Array.from({length:p.bars},(_,k)=>{
   const x=(p.cuts||[]).filter(x=>x.bar<=k+1).sort((a,b)=>a.bar-b.bar).at(-1);
@@ -111,26 +113,19 @@ function drumRow(s,p,i,c){
   p.cuts=bars.flatMap((dr,k)=>k&&dr!==bars[k-1]?[{bar:k+1,dr}]:[]);
   syncLive(s,p,i);save();draw();
  };
- const mixed=bars.some(x=>x!==bars[0]);
- if(!p.byBar&&!mixed){
-  beatPick(row(c),'Drum groove',s,p.name,bars[0],p.bars,v=>{bars.fill(v);apply()});
- }else{
-  p.byBar=true;
-  const selected=Math.max(0,Math.min(p.bars-1,Number(p.activeBar)||0));
-  const r=row(c);
-  pick('Bar',r,Array.from({length:p.bars},(_,k)=>[String(k),String(k+1)]),String(selected),v=>{p.activeBar=Number(v);save();draw()});
-  beatPick(r,'Groove',s,p.name,bars[selected],1,v=>{bars[selected]=v;apply()});
-  btn('▶ Preview section',row(c),async()=>{
-   await init();await ac.resume();await kitReady;hush();
-   const one={...s,quick:false,parts:[p]},start=ac.currentTime+.1;
-   for(let b=0;b<p.bars;b++)liveDrums(one,b,start+b*barLen(s));
-  },'link');
- }
+ const r=row(c);
+ el('small',{textContent:'Choose a bar, then select its drum groove. You can give every bar a different feel.'},r);
+ const selected=Math.max(0,Math.min(p.bars-1,Number(p.activeBar)||0));
+ pick('Bar to edit',row(c),Array.from({length:p.bars},(_,k)=>['Bar '+(k+1),String(k)]),String(selected),v=>{p.activeBar=Number(v);save();draw()});
+ beatPick(row(c),'Groove for bar '+(selected+1),s,p.name,bars[selected],1,v=>{bars[selected]=v;p.byBar=true;apply()});
  if(p.bars>1){
-  btn(p.byBar||mixed?'Use one groove for section':'Customize individual bars',row(c),()=>{
-   if(p.byBar||mixed){p.byBar=false;p.cuts=[];bars.fill(bars[0]);}
-   else{p.byBar=true;p.activeBar=0;}
-   apply();
+  btn('Apply bar '+(selected+1)+' groove to all '+p.bars+' bars',row(c),()=>{
+   bars.fill(bars[selected]);p.byBar=false;apply();
   },'link');
  }
+ btn('▶ Preview section',row(c),async()=>{
+  await init();await ac.resume();await kitReady;hush();
+  const one={...s,quick:false,parts:[p]},start=ac.currentTime+.1;
+  for(let b=0;b<p.bars;b++)liveDrums(one,b,start+b*barLen(s));
+ },'link');
 }
