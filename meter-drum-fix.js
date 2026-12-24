@@ -250,6 +250,7 @@ function recorder_(c,simple){
   btn('Discard',r,e=>{const x=e.target;if(x.dataset.a){halt();take=null;draw()}else{x.dataset.a=1;x.textContent='Tap again to discard'}});
   return;
  }
+ el('small',{textContent:take?'Recording is ready. Press Play to sing along; drums will be added after you stop.':'Workflow: record your singing first, then press Play. Drum arrangement becomes available when you stop recording.'},c);
  if(!take)btn('Mic: '+(opt.mic?'on':'off'),row(c),()=>{opt.mic=!opt.mic;save();draw()},opt.mic?'on':'');
  btn(!take?'Record':take.nodes?'Stop recording':'Ready: press Play (tap to cancel)',row(c),()=>{
   if(!take)record_(simple);
