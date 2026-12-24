@@ -2,19 +2,65 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#160b3d">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10101b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Worship Tracks">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" type="image/png" href="./icons/favicon-32.png?v=20261225-3">
-<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=20261225-3">
-<link rel="manifest" href="./manifest.webmanifest?v=20261225-3">
+<link rel="icon" type="image/png" href="./icons/favicon-32.png?v=20261225-4">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=20261225-4">
+<link rel="manifest" href="./manifest.webmanifest?v=20261225-4">
 <title>Worship Tracks</title>
-<meta http-equiv="refresh" content="0;url=./app-original.html">
-<script>location.replace(new URL('./app-original.html',location.href).href);</script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10101b}
+iframe{display:block;width:100%;height:100%;height:100dvh;border:0;background:#10101b}
+</style>
 </head>
-<body style="margin:0;background:#10101b;color:#eee;font:16px system-ui;padding:24px">
-Opening Worship Tracks… <a href="./app-original.html" style="color:#b9a5ff">Tap here if it does not open automatically.</a>
+<body>
+<iframe id="app" title="Worship Tracks" src="./app-original.html"></iframe>
+<script>
+(function(){
+const frame=document.getElementById('app');
+const theme=`
+:root{color-scheme:dark!important;--bg:#10101b!important;--ink:#f5f1ff!important;--card:#1b1930!important;--line:#302b4b!important;--mute:#aaa2c7!important;--on:#8b5cf6!important;--onInk:#fff!important}
+@media(prefers-color-scheme:light){:root{color-scheme:dark!important}}
+body{background:radial-gradient(ellipse at 50% -15%,rgba(111,65,220,.22),transparent 42%),var(--bg)!important;color:var(--ink)!important}
+header{max-width:560px;padding:20px 18px 10px;gap:12px;color:#d8ccff;font-size:.76rem;letter-spacing:.18em}
+header .app-logo{display:block;flex:0 0 38px;border-radius:11px;filter:drop-shadow(0 5px 12px rgba(116,72,255,.28))}
+main{max-width:560px;padding:14px 14px 285px}
+.c{background:linear-gradient(145deg,rgba(35,31,61,.98),rgba(24,22,43,.98));border:1px solid rgba(164,133,255,.16);border-radius:19px;padding:19px 16px;margin-bottom:12px;box-shadow:0 9px 26px rgba(0,0,0,.16)}
+h2{color:#f5f0ff;font-size:1.38rem;letter-spacing:-.035em}h3{color:#e8ddff}
+button,input,select,a.b,textarea{border-color:#393354;background:rgba(255,255,255,.035);color:var(--ink);transition:border-color .18s,background .18s,transform .18s}
+button{border-radius:13px}button:active{transform:scale(.98);opacity:.9}
+button.on{background:linear-gradient(135deg,#9b68ff,#6939d5)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 5px 16px rgba(123,72,232,.25)}
+#play{background:linear-gradient(135deg,#a875ff,#713de0)!important;color:#fff!important;border:0!important;box-shadow:0 5px 18px rgba(123,72,232,.32)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid rgba(174,139,255,.7);outline-offset:2px}
+input[type=range]{accent-color:#a477ff}label{color:#b7add4}label>*{color:#f4efff}
+.hero{color:#f2eaff;text-shadow:0 0 28px rgba(154,105,255,.18)}
+.sub,small,.item small{color:#aaa2c7}
+footer{background:rgba(20,18,36,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid rgba(164,133,255,.18);box-shadow:0 -10px 32px rgba(0,0,0,.18)}
+#status{color:#b9afd6}footer button{background:rgba(255,255,255,.035);border-color:#393354}
+nav button{color:#aaa2c7!important}nav button.on{color:#cbb5ff!important}
+#isle{box-shadow:0 8px 30px rgba(0,0,0,.35)}#isle i{background:linear-gradient(90deg,#a879ff,#55d6c2)}
+.songs .swipe .item{background:#211e39}.link{color:#c3b2ef}
+@media(min-width:700px){main{padding-left:18px;padding-right:18px}.c{padding:22px}}
+`;
+function apply(){
+ try{
+  const d=frame.contentDocument;
+  if(!d||!d.head||!d.body)return;
+  if(!d.getElementById('worshiptracks-theme')){
+   const style=d.createElement('style');style.id='worshiptracks-theme';style.textContent=theme;d.head.appendChild(style);
+  }
+  const header=d.querySelector('header');
+  if(header&&!header.querySelector('.app-logo')){
+   const old=header.querySelector('svg');
+   if(old){const img=d.createElement('img');img.className='app-logo';img.src='./icon.svg';img.width=38;img.height=38;img.alt='';img.setAttribute('aria-hidden','true');old.replaceWith(img);}
+  }
+ }catch(e){console.warn('Worship Tracks theme could not be applied',e);}
+}
+frame.addEventListener('load',apply);
+})();
+</script>
 </body>
 </html>
