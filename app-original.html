@@ -646,7 +646,7 @@ function drumBar(c,out,t,s,b){const ps=splitParts(drumParts(s)),tot=ps.reduce((a
 let at=0,j=0;for(;j<ps.length&&b>=at+ps[j].bars;j++)at+=ps[j].bars;const p=ps[j];if(!p?.dr)return[];
 const i=b-at,id=p.dr,six=15/s.bpm,N=Math.round(s.num*16/s.den),comp=s.den===8&&s.num%3===0,back=comp?[6,18]:s.num===3?[8]:[4,12],half=comp?[6]:[8],out_=[];
 const put=(k,x,v=1)=>out_.push(...hit(c,out,k,t+x*six,v)),every=(k,step,v)=>{for(let x=0;x<N;x+=step)put(k,x,x%4?v*.7:v)},eighth=2,beat=comp?6:4;
-if(G[id]&&!(id==='toms'&&N!==16)){if(!i&&['open','bell','sync','double'].includes(id))put('crash',0);for(let x=0;x<N;x++)for(const[k,r]of Object.entries(G[id][1])){const h=r[(i*16+x)%r.length];if(h!=='.')put(k,x,h==='X'?1:h==='x'?.75:.45)}}
+if(G[id]&&!(id==='toms'&&N!==16)){if(!i&&['open','bell','sync','double'].includes(id))put('crash',0);for(let x=0;x<N;x++)for(const[k,r]of Object.entries(G[id][1])){const h=r[(i*N+x)%r.length];if(h!=='.')put(k,x,h==='X'?1:h==='x'?.75:.45)}}
 else if(id==='swell'){if(i===p.bars-1){put('swell',Math.max(0,N-3/six),1)}else if(!i)put('crash',0,.5)}
 else if(id==='kick'){for(let x=0;x<N;x+=beat)put('kick',x,.6)}
 else if(id==='rim'){put('kick',0,.7);if(N>8)put('kick',10,.5);back.forEach(x=>x<N&&put('rim',x));every('hat',eighth,.8)}
@@ -700,6 +700,53 @@ const ps=s.dp=s.dp||[],done=()=>{save();draw()};
 ps.forEach((p,i)=>{const r=row(d);pick('Section '+(i+1),r,NAMES.map(n=>[n,n]),p.name,v=>{p.name=v;done()});field('Bars',r,p.bars,v=>{p.bars=num(v,1,128,4);done()},'number');btn('✕',r,()=>{ps.splice(i,1);done()},'s');drumRow(s,p,i,d)});
 btn('+ Add section',row(d),()=>{const n=ps.length?'Chorus':'Verse';ps.push({name:n,bars:8,dr:suggest(n)[0]});done()});
 if(hasDrums(s)){btn('Save drum reference (MP3)',row(d),()=>exportSong({...s,n:'Drum reference',parts:ps},'ref','mp3'));drumVolume(d);eqCard(d)}}
+
+// ---- v3: metre-specific grooves, feel groups, range rows, describe-to-arrange ----
+const M34={t_q:['Gentle 3/4 pulse',{kick:'X...........',rim:'....o...o...'}],t_q2:['3/4 floor tom heartbeat',{kick:'X...........',tom:'....x...o...'}],
+t_8:['3/4 waltz groove',{kick:'X.......o...',snare:'....x...x...',hat:'x.o.x.o.x.o.'}],t_8b:['3/4 ballad backbeat',{kick:'X.....o.....',snare:'........X...',ride:'x.o.x.o.x.o.'}],t_8t:['3/4 rolling toms',{kick:'X...........',tom:'x.o.x.o.....',tomhi:'........x.x.'}],
+t_16:['3/4 driving 16ths',{kick:'X.....x.x...',snare:'....X...X...',hat:'xoxoxoxoxoxo'}],t_16p:['3/4 shaker lift',{kick:'X...........',shaker:'XoooxoooXooo',rim:'....x...x...'}]},
+M68={s_q:['Slow 6/8 pulse (two per bar)',{kick:'X...........',rim:'......x.....'}],s_q2:['6/8 floor tom heartbeat',{kick:'X.....o.....',tom:'......x.....'}],
+s_8:['6/8 worship groove',{kick:'X.......o...',snare:'......X.....',hat:'x.o.o.x.o.o.'}],s_8b:['6/8 big chorus',{kick:'X...x.....x.',snare:'......X.....',ride:'X.x.x.X.x.x.'}],s_8t:['6/8 tribal toms',{kick:'X.....x.....',tom:'x.o.o.x.....',tomhi:'........x.x.'}],
+s_16:['6/8 gospel 16ths',{kick:'X....ox.....',snare:'......X....o',hat:'xoxoxoxoxoxo'}],s_16p:['6/8 shaker and tambourine',{shaker:'XoooooXooooo',tamb:'......X.....'}]},
+F44={funk1:['Funky 16ths',{kick:'X..x......x..x..',snare:'....X..o.o..X..o',hat:'xoxoxoxoxoxoxoxo'}],funk2:['Funk pocket',{kick:'X.x.......xx....',snare:'....X..o....X.o.',hat:'x.x.x.x.x.x.x.x.'}]};
+Object.assign(G,M34,M68,F44);for(const k in G)BEATS[k]=G[k][0];
+const meter=s=>s.num===3&&s.den===4?'34':s.den===8&&s.num%3===0?'68':s.num*16/s.den===16?'44':'odd';
+const allowed=(k,m)=>k==='swell'||k==='build'||(m==='34'?k in M34:m==='68'?k in M68:m==='44'?!(k in M34||k in M68):['kick','rim','half','drive','big','toms'].includes(k));
+const feelOf=k=>{if(k==='swell'||k==='build')return 'Swells and builds';if(['drive','rim','half','toms','big'].includes(k))return k==='big'?'Quarter-note feel':'Eighth-note feel';if(k==='kick')return 'Quarter-note feel';
+const v=Object.values(G[k][1]),beat=k in M68?6:4,fine=v.some(r=>[...r].some((h,x)=>h!=='.'&&x%2));if(fine)return 'Sixteenth-note feel';return v.some(r=>[...r].some((h,x)=>h!=='.'&&x%beat))?'Eighth-note feel':'Quarter-note feel'};
+const MOODS={'44':{quiet:['pulse','keep','shake','kick'],mid:['rim','shaketamb','half'],big:['drive','big','double'],funk:['funk1','funk2'],tom:['tribal','floor','toms'],perc:['shake','cajonfolk','congas'],build:['build']},
+'34':{quiet:['t_q','t_q2'],mid:['t_8','t_8b'],big:['t_16','t_8'],funk:['t_16','t_8'],tom:['t_8t','t_q2'],perc:['t_16p'],build:['build']},
+'68':{quiet:['s_q','s_q2'],mid:['s_8','s_16p'],big:['s_8b','s_16'],funk:['s_16','s_8b'],tom:['s_8t','s_q2'],perc:['s_16p'],build:['build']},
+odd:{quiet:['kick'],mid:['rim'],big:['drive'],funk:['half'],tom:['toms'],perc:['rim'],build:['build']}};
+drumBar=(f=>(c,out,t,s,b)=>{const m=meter(s),fix=d=>!d||allowed(d,m)?d:MOODS[m][/tom|floor|tribal|cascade|thunder|gallop|answer|slow/.test(d)?'tom':'mid'][0],map=ps=>ps.map(p=>({...p,dr:fix(p.dr),cuts:(p.cuts||[]).map(x=>({...x,dr:fix(x.dr)}))}));
+return f(c,out,t,s.quick?{...s,dp:map(s.dp||[])}:{...s,parts:map(s.parts)},b)})(drumBar);
+function beatPick(r,label,s,name,value,bars,fn){const m=meter(s),q=el('select',{ariaLabel:'Drum groove for '+name},r);el('option',{value:'',textContent:'No drums'},q);
+for(const f of ['Quarter-note feel','Eighth-note feel','Sixteenth-note feel','Swells and builds']){const ids=Object.keys(BEATS).filter(k=>allowed(k,m)&&feelOf(k)===f);if(!ids.length)continue;const g=el('optgroup',{label:f},q);for(const k of ids)el('option',{value:k,textContent:BEATS[k],selected:value===k},g)}
+q.onchange=()=>fn(q.value);return q}
+const barsOf=p=>Array.from({length:p.bars},(_,k)=>(p.cuts||[]).filter(x=>x.bar<=k+1).sort((a,b)=>a.bar-b.bar).at(-1)?.dr??p.dr??'');
+function writeBars(s,p,i,a){p.dr=a[0];p.cuts=a.flatMap((dr,k)=>k&&dr!==a[k-1]?[{bar:k+1,dr}]:[]);syncLive(s,p,i);save();draw()}
+async function hear(s,p){await init();await ac.resume();await kitReady;hush();const one={...s,quick:false,parts:[p]};for(let b=0;b<p.bars;b++)liveDrums(one,b,ac.currentTime+.1+b*barLen(s))}
+function drumRow(s,p,i,c){const a=barsOf(p),box=el('div',{className:'arr'},c);el('b',{textContent:'BARS'},box);el('b',{textContent:'DRUM GROOVE'},box);el('b',{},box);
+const segs=[];a.forEach((dr,k)=>{const l=segs.at(-1);l&&l.dr===dr?l.to=k:segs.push({dr,from:k,to:k})});
+for(const g of segs){const label=g.from===g.to?String(g.from+1):(g.from+1)+'-'+(g.to+1),inp=el('input',{value:label,ariaLabel:'Bars'},box);
+inp.onchange=()=>{const [x,y=x]=inp.value.split('-').map(Number);if(!(x>=1&&y>=x&&y<=p.bars)){show('Type bars between 1 and '+p.bars+', like 1-2.');inp.value=label;return}for(let k=g.from;k<=g.to;k++)if(k<x-1||k>y-1)a[k]=k<x-1?(a[g.from-1]??''):(a[g.to+1]??'');a.fill(g.dr,x-1,y);writeBars(s,p,i,a)};
+beatPick(box,'',s,p.name,g.dr,0,v=>{a.fill(v,g.from,g.to+1);writeBars(s,p,i,a)});
+btn('▶',box,()=>g.dr?hear(s,{name:p.name,bars:g.to-g.from+1,dr:g.dr}):show('Pick a groove first.'),'s')}
+btn('+ Add more arrangement',c,()=>{const g=segs.filter(g=>g.to>g.from).at(-1);if(!g)return show('Every bar already has its own row.');const M=MOODS[meter(s)],next=[M.mid[0],M.big[0]].find(k=>k!==g.dr&&k!==a[g.to+1]);a.fill(next,g.from+Math.ceil((g.to-g.from+1)/2),g.to+1);writeBars(s,p,i,a)},'link');
+btn('▶ Preview section',c,()=>hear(s,p),'link')}
+// Plain-words arranger: keyword matching, fully editable afterwards.
+function arrange(s,text){const m=MOODS[meter(s)],ps=drumParts(s),seen={},named=ps.map((p,i)=>{const n=p.name.toLowerCase().replace(/[\s-]*\d+$/,'');seen[n]=(seen[n]||0)+1;return{p,i,n,no:seen[n]}});let target=named,done=0;
+for(const cl of text.toLowerCase().split(/[,;.\n]|\bthen\b|\band (?=(?:the )?(?:build|first|second|last|make|have)\b)/).filter(Boolean)){
+if(/whole|entire|all song|throughout/.test(cl))target=named;else{const hit=named.filter(x=>{const r=cl.match(new RegExp('\\b'+x.n.replace(/[^a-z ]/g,'')+'\\b\\s*(\\d+)?'));return r&&(!r[1]||+r[1]===x.no)});if(hit.length)target=hit}
+const mood=/build|gradual|crescendo|rise/.test(cl)?'build':/funk|groov/.test(cl)?'funk':/tom|tribal/.test(cl)?'tom':/cajon|shaker|percussion|acoustic/.test(cl)?'perc':/quiet|soft|gentle|calm|light|sparse/.test(cl)?'quiet':/upbeat|big|loud|energ|powerful|driving|anthem/.test(cl)?'big':/steady|medium|simple/.test(cl)?'mid':/no drums|silent/.test(cl)?'none':null;if(!mood)continue;
+const want=/16|sixteenth/.test(cl)?'Sixteenth':/8th|eighth/.test(cl)?'Eighth':/quarter/.test(cl)?'Quarter':'';
+const dr=mood==='none'?'':(want&&Object.keys(BEATS).find(k=>allowed(k,meter(s))&&feelOf(k).startsWith(want)&&m[mood].includes(k)))||(want&&Object.keys(BEATS).find(k=>allowed(k,meter(s))&&feelOf(k).startsWith(want)))||m[mood][0];
+for(const {p,i} of target){const a=barsOf(p),h=Math.ceil(p.bars/2);if(/first half/.test(cl))a.fill(dr,0,h);else if(/second half|last half/.test(cl))a.fill(dr,h);else a.fill(dr);p.dr=a[0];p.cuts=a.flatMap((d,k)=>k&&d!==a[k-1]?[{bar:k+1,dr:d}]:[]);syncLive(s,p,i);done++}}
+return done}
+drumCard=(f=>s=>{if(drumParts(s).length){const c=card();el('h3',{textContent:'✨ Describe your drums'},c);
+const t=el('textarea',{rows:3,value:s.feel||'',ariaLabel:'Describe the drum feel',placeholder:'e.g. quiet first half of verse 1, build in second half of intro, then upbeat chorus 1. Or: funky beat for whole song'},c);
+btn('Arrange drums for me',row(c),()=>{s.feel=t.value;const n=arrange(s,t.value);save();draw();show(n?'Drums arranged. Adjust any row below.':'Try words like quiet, build, upbeat, funky, toms or cajon.')},'on')}f(s)})(drumCard);
+el('style',{textContent:'body{background:linear-gradient(180deg,#eeebff,#f7f7fb 320px) fixed}.card{box-shadow:0 8px 24px #4b35b814;border-radius:20px}button.on{background:linear-gradient(135deg,#6d5ae6,#3f2bb5);color:#fff;border:0}textarea{width:100%;box-sizing:border-box;font:inherit;border-radius:12px;padding:10px}.arr{display:grid;grid-template-columns:64px 1fr 44px;gap:8px;align-items:center;margin-top:10px}.arr b{font-size:11px;opacity:.6}.arr>*{min-width:0;width:100%;margin:0}@media(prefers-color-scheme:dark){body{background:#111018}}'},document.head);
 
 draw();
 </script></body></html>
