@@ -156,7 +156,7 @@ function drumRow(s,p,i,c){
 
 
 /* Drums are a post-recording layer: keep them silent during the live singing take. */
-function liveDrums(s,b,t){if(take&&!take.done)return;if(!drumBus){drumBus=ac.createGain();drumBus.connect(limiter(ac,padPan))}const src=s.quick?db.quick:s;drumBus.gain.setValueAtTime(dvol(),ac.currentTime);drumNodes=drumNodes.slice(-200).concat(drumBar(ac,drumBus,t,{...s,dp:src.dp},b))}
+function liveDrums(s,b,t){if(take&&take.nodes)return;kitReady.then(()=>{if(!ac||t+barLen(s)<=ac.currentTime)return;if(!drumBus){drumBus=ac.createGain();drumBus.connect(limiter(ac,padPan))}const src=s.quick?db.quick:s;drumBus.gain.setValueAtTime(dvol(),ac.currentTime);drumNodes=drumNodes.slice(-200).concat(drumBar(ac,drumBus,t,{...s,dp:src.dp},b))}).catch(e=>show('Drum samples could not be loaded: '+e.message))}
 
 /* Build a compact, editable drum arrangement from the sections actually captured. */
 function takeDrumGroups(t){
@@ -224,6 +224,8 @@ function drumTakeEditor(t,c){
  }
 }
 function drumCard(s){/* intentionally hidden until a live take has been recorded */}
+/* Keep drum level with the other global mix controls on Settings. */
+const _settingsView=V.settings;V.settings=function(){_settingsView();drumVolume($('main').lastElementChild||$('main'))};
 function recorder_(c,simple){
  el('h3',{textContent:'Record live'},c);
  if(take?.done){
