@@ -356,12 +356,12 @@ if(P.to){if(P.wait<=0){P={s:P.to.s,pl:P.to.pl,b:-P.to.pl.lead,t};if(pad)pad.unti
 const s=P.s,len=barLen(s),k=keyAt(s,P.b),jumping=!!P.jump&&P.b>=P.jump.at;
 if(total(s)&&P.b>=total(s)&&!P.to&&!P.jump){P=null;show('Song ended. Tap Next.');return}
 if(!mute){if(!pad)padIn(k,t,opt.fade*len);else if(jumping||!(P.b<pad.until)){const nx=pk(keyAt(s,jumping?P.jump.to:P.b+1)),now=pk(keyAt(s,P.b));if(nx!==pad.k){padEnd(t,2*len,OUT);padIn(nx,t,2*len,IN);pad.until=P.b+2}else if(now!==pad.k){padEnd(t,len);padIn(now,t,len)}}}
-clicks=clicks.slice(-150).concat(bar(ac,{k:clickBus,c:cueBus},t,s,jumping?{ev:opt.cue?[{b:P.b,off:0,a:cb[P.jump.name]}]:[]}:P.pl,P.b,opt.clk));
+clicks=clicks.slice(-150).concat(bar(ac,{k:clickBus,c:cueBus},t,s,jumping?{ev:opt.cue?[{b:P.b,off:0,a:cb[P.jump.name]}]:[]}:P.pl,P.b,opt.clk));liveDrums(s,P.b,t);if(take?.nodes&&!take.done)(take.log=take.log||[]).push({t,s,b:P.b});
 show(P.to?'Next: '+P.to.s.n+' in '+(P.wait+1)+' bar(s)':s.n+' · '+K[k]+' · '+(P.b<0?'Get ready':partAt(s,P.b)));if(jumping){show('Next bar: '+P.jump.name);P.b=P.jump.to;P.jump=null;if(pad)pad.until=null}else P.b++;P.t=t+len}
 setInterval(tick,40);
 setInterval(()=>{const e=$('isle');e.hidden=!P;if(!P)return;const b=Math.max(0,P.b-1),t=total(P.s),[title,info,bar]=e.children;title.textContent=P.s.quick?K[P.s.k]+' · '+P.s.bpm+' bpm':P.s.n;info.textContent=P.b<=0?'Get ready':partAt(P.s,b)+(t?'':'');bar.style.width=(t?Math.min(100,100*(b+1)/t):100*((b%4)+1)/4)+'%'},150);
 async function start(){const s=song();if(!s)return show('Add a song first.');await init();buses();stop();if(take&&!take.nodes)capture();mute=false;show('Preparing cues…');if(take)setTimeout(draw,200);const pl=await plan(s);P={s:copy(s),pl,b:-pl.lead,t:ac.currentTime+.1}}
-function stop(){P=null;if(!ac)return;olds.forEach(p=>{try{p.s.stop()}catch(e){}});olds=[];padEnd(ac.currentTime,.3);clicks.forEach(a=>{try{a.stop()}catch(e){}});clicks=[];show('Stopped')}
+function stop(){hush();P=null;if(!ac)return;olds.forEach(p=>{try{p.s.stop()}catch(e){}});olds=[];padEnd(ac.currentTime,.3);clicks.forEach(a=>{try{a.stop()}catch(e){}});clicks=[];show('Stopped')}
 async function queue(){const s=song();if(!P||!s)return;const to={s:copy(s),pl:await plan(s)};if(P){P.to=to;P.wait=opt.wait}}
 function where(){if(!P||P.s.quick||!P.s.parts.length)return null;const cur=Math.max(0,P.b-1);let at=0;for(const[i,p]of P.s.parts.entries()){if(cur<at+p.bars)return{i,p,at,cur};at+=p.bars}return null}
 function jump(step){const w=where();if(!w)return show('Press Play on a song with parts first.');const i=Math.max(0,w.i+step),p=P.s.parts[i];if(!p)return show('This is the last part.');P.jump={to:P.s.parts.slice(0,i).reduce((a,x)=>a+x.bars,0),at:P.b,name:p.name};show('One more bar, then '+p.name)}
@@ -416,7 +416,7 @@ const SONGS=[["Agnus Dei", "Michael W. Smith", 7, 66], ["All Hail King Jesus", "
 let picking=false,take=null;db.songs=db.songs||SONGS.slice();const AN={};
 const V={
 simple(){const s=db.quick,c=card();el('div',{className:'hero',textContent:K[s.k]},c);el('p',{className:'sub',textContent:s.bpm+' BPM · '+s.num+'/'+s.den},c);const m=minor??s.k>=12,seg=el('div',{className:'row seg'},c);btn('Major',seg,()=>{minor=false;draw()},m?'':'on');btn('Minor',seg,()=>{minor=true;draw()},m?'on':'');
-const g=el('div',{className:'keys'},c);K.slice(m?12:0,m?24:12).forEach((k,j)=>{const i=j+(m?12:0);btn(k,g,()=>{s.k=i;s.parts=[];save();draw();if(P)queue();else if(pad){const t=ac.currentTime,d=opt.fade*barLen(s);padEnd(t,d);padIn(i,t,d)}},i===s.k?'on':'')});timing(c,s);btn('Click: '+(opt.clk?'on':'off'),row(c),()=>{opt.clk=!opt.clk;if(!opt.clk)clicks.forEach(a=>{try{a.stop()}catch(e){}});save();draw()},opt.clk?'on':'');recorder_(card(),true)},
+const g=el('div',{className:'keys'},c);K.slice(m?12:0,m?24:12).forEach((k,j)=>{const i=j+(m?12:0);btn(k,g,()=>{s.k=i;s.parts=[];save();draw();if(P)queue();else if(pad){const t=ac.currentTime,d=opt.fade*barLen(s);padEnd(t,d);padIn(i,t,d)}},i===s.k?'on':'')});timing(c,s);btn('Click: '+(opt.clk?'on':'off'),row(c),()=>{opt.clk=!opt.clk;if(!opt.clk)clicks.forEach(a=>{try{a.stop()}catch(e){}});save();draw()},opt.clk?'on':'');drumCard(s);recorder_(card(),true)},
 setlist(){let c=card(),r;const L=list();
 if(!opened||!L){el('h2',{textContent:'My setlists'},c);if(!db.lists.length)el('p',{className:'sub',textContent:'Your saved setlists will appear here.'},c);
 db.lists.map((l,i)=>[l,i]).reverse().forEach(([l,i])=>{btn('',row(c),()=>{db.li=i;si=0;opened=true;save();draw();scrollTo(0,0)},'item').append(el('b',{textContent:l.name}),el('small',{textContent:l.songs.length+(l.songs.length===1?' song':' songs')+(l.made?' · '+l.made:'')}))});
@@ -452,8 +452,8 @@ const hint=(t)=>{if(t&&!known(t))el('small',{textContent:'“'+t+'” will use t
 (p.cues=p.cues||[]).forEach((q,j)=>{r=row(c);field('Part bar',r,q.bar,v=>{q.bar=num(v,1,p.bars,1);save();draw()},'number').parentNode.className='s bar';field('Say',r,q.text,v=>{q.text=v;save();draw()}).placeholder='e.g. cymbals louder';pick('On count',r,[['','Before bar'],...Array.from({length:s.num*4},(_,n)=>[1+n/4,(1+(n>>2))+['',' e',' &',' a'][n%4]])],q.count||'',v=>{q.count=+v;save()});btn('✕',r,()=>{p.cues.splice(j,1);save();draw()},'s');recRow(c,q);if(!q.rec)hint(q.text)});
 el('small',{textContent:'Bar 1 is the first bar of this part. The note is spoken just before that bar.'},c);btn('+ Spoken note at a bar',c,()=>{p.cues.push({bar:1,text:''});save();draw()},'link');
 r=row(c);btn('↑ Move up',r,()=>{if(i){s.parts.splice(i-1,2,p,s.parts[i-1]);save();draw()}});btn('Remove part',r,()=>{s.parts.splice(i,1);save();draw()})});
-c=card();btn('+ Add song part',row(c),()=>{s.parts.push({name:s.parts.length?'Verse':'Intro',bars:4,k:null});save();draw()},'on');
-c=card();el('h3',{textContent:'Export'},c);const what=pick('What to export',c,[['song','This song'],['set','Whole setlist as one track']],'song',()=>{}),mode=pick('Sound',c,[['split','IEM split'],['pad','Pad only'],['click','Click + cues'],['stems','3 tracks for DAW (WAV)']],'split',()=>{});r=row(c);const go=t=>mode.value==='stems'?exportStems(what.value==='set'?L.songs:[s],what.value==='set'?L.name:s.n):what.value==='set'?exportSet(L,mode.value,t):exportSong(s,mode.value,t);
+c=card();btn('+ Add song part',row(c),()=>{s.parts.push({name:s.parts.length?'Verse':'Intro',bars:4,k:null});save();draw()},'on');drumCard(s);
+c=card();el('h3',{textContent:'Export'},c);const what=pick('What to export',c,[['song','This song'],['set','Whole setlist as one track']],'song',()=>{}),mode=pick('Sound',c,[['split','IEM split'],['pad','Pad only'],['click','Click + cues'],...(L.songs.some(hasDrums)?[['ref','Team reference (pads, drums, cues)']]:[]),['stems','Separate tracks for DAW (WAV)']],'split',()=>{});r=row(c);const go=t=>mode.value==='stems'?exportStems(what.value==='set'?L.songs:[s],what.value==='set'?L.name:s.n):what.value==='set'?exportSet(L,mode.value,t):exportSong(s,mode.value,t);
 btn('Save MP3',r,()=>go('mp3'),'on');btn('Save WAV',r,()=>go('wav'));
 recorder_(c);
 btn('Delete this song',row(c),e=>{const b=e.target;if(b.dataset.a){L.songs.splice(si,1);si=0;save();draw()}else{b.dataset.a=1;b.textContent='Tap again to delete'}})},
@@ -511,9 +511,10 @@ onkeyup=e=>release(e.key);
 let down={};setInterval(()=>{let pads=[];try{pads=[...navigator.getGamepads()]}catch(e){}const now={};for(const p of pads)p?.buttons.forEach((b,i)=>{if(b.pressed){const k='Button '+(i+1);now[k]=1;if(!down[k])press(k)}});for(const k in down)if(!now[k])release(k);down=now},80);
 async function render(s,mode){const pl=await plan(s),len=barLen(s),bars=total(s)||16,f=opt.fade*len,end=(pl.lead+bars)*len,c=new OfflineAudioContext(2,Math.ceil((end+f)*44100),44100);
 const to=v=>{const p=c.createStereoPanner();p.pan.value=v;p.connect(c.destination);return p};
-if(!['click','k','c'].includes(mode)){const trim=c.createGain();trim.gain.value=mode==='split'?.5:.89;trim.connect(to(mode==='split'?1:0));const out=trim,seg=[];for(let b=-pl.lead;b<bars;b++){const k=pk(keyAt(s,b)),t=(b+pl.lead)*len;if(seg.at(-1)?.k!==k)seg.push({k,t})}
+if(!['click','k','c','d'].includes(mode)){const trim=c.createGain();trim.gain.value=mode==='split'?.5:.89;trim.connect(to(mode==='split'?1:0));const out=trim,seg=[];for(let b=-pl.lead;b<bars;b++){const k=pk(keyAt(s,b)),t=(b+pl.lead)*len;if(seg.at(-1)?.k!==k)seg.push({k,t})}
 seg.forEach((x,i)=>{const next=seg[i+1],a=i?x.t-len:0,p=source(c,out,x.k,a);p.g.gain.value=0;p.g.gain.setValueCurveAtTime(i?IN:UP,a,i?Math.min(2*len,(next?.t??end)-len-a):f);const z=next?next.t-len:Math.max(end,f+.01),d=next?2*len*.999:f;p.o.gain.setValueCurveAtTime(next?OUT:DOWN,z,d);p.s.stop(z+d)})}
-if(mode!=='pad'){const out=to(mode==='split'?-1:0);for(let b=-pl.lead;b<bars;b++)bar(c,out,(b+pl.lead)*len,s,mode==='k'?{ev:[]}:pl,b,mode!=='c')}
+if(['split','ref','d'].includes(mode)&&hasDrums(s)){const g=c.createGain();g.gain.value=dvol();g.connect(to(mode==='split'?1:0));for(let b=0;b<bars;b++)drumBar(c,g,(b+pl.lead)*len,s,b)}
+if(mode!=='pad'&&mode!=='d'){const out=to(mode==='split'?-1:0);for(let b=-pl.lead;b<bars;b++)bar(c,out,(b+pl.lead)*len,s,mode==='k'?{ev:[]}:pl,b,mode!=='c'&&mode!=='ref')}
 const r=await c.startRendering(),ch=[0,1].map(n=>r.getChannelData(n)),peak=ch.map(d=>{let m=0;for(const v of d)m=Math.max(m,Math.abs(v));return m}),both=Math.max(...peak);
 ch.forEach((d,n)=>{const m=mode==='split'?peak[n]:both;if(m>.89){const g=.89/m;for(let i=0;i<d.length;i++)d[i]*=g}});return r}
 const pcm=a=>Int16Array.from(a,v=>Math.max(-1,Math.min(1,v))*32767);
@@ -529,7 +530,7 @@ const TRACKS=['1 Pads','2 Cues','3 Click'],pcm16=a=>Int16Array.from(a,v=>Math.ma
 function wav(chunks,rate){const n=chunks.reduce((a,c)=>a+c.length*2,0),h=new DataView(new ArrayBuffer(44)),str=(p,t)=>[...t].forEach((ch,i)=>h.setUint8(p+i,ch.charCodeAt(0)));str(0,'RIFF');h.setUint32(4,36+n,true);str(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,2,true);h.setUint32(24,rate,true);h.setUint32(28,rate*4,true);h.setUint16(32,4,true);h.setUint16(34,16,true);str(36,'data');h.setUint32(40,n,true);return new Blob([h,...chunks],{type:'audio/wav'})}
 const stereo=(l,r)=>{const d=new Int16Array(l.length*2),a=pcm16(l),b=pcm16(r);for(let i=0;i<a.length;i++){d[2*i]=a[i];d[2*i+1]=b[i]}return d};
 function capture(){const srcs=[padOut,cueBus,clickBus];if(take.mic)srcs.push(take.mic);const data=srcs.map(()=>[]);
-take.nodes=srcs.map((src,n)=>{const p=ac.createScriptProcessor(4096,2,2);p.onaudioprocess=e=>{const b=e.inputBuffer;data[n].push(stereo(b.getChannelData(0),b.getChannelData(b.numberOfChannels>1?1:0)))};src.connect(p);p.connect(ac.destination);return[src,p]});take.data=data}
+take.nodes=srcs.map((src,n)=>{const p=ac.createScriptProcessor(4096,2,2);p.onaudioprocess=e=>{const b=e.inputBuffer;data[n].push(stereo(b.getChannelData(0),b.getChannelData(b.numberOfChannels>1?1:0)))};src.connect(p);p.connect(ac.destination);return[src,p]});take.data=data;take.t0=ac.currentTime}
 function release_(t){t.nodes?.forEach(([src,p])=>{p.onaudioprocess=null;try{src.disconnect(p)}catch(e){}p.disconnect()});t.stream?.getTracks().forEach(x=>x.stop())}
 function fft(re,im,inv){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
 for(let l=2;l<=n;l<<=1){const a=(inv?2:-2)*Math.PI/l,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=l){let cr=1,ci=0;for(let j=0;j<l/2;j++){const p=i+j,q=p+l/2,xr=re[q]*cr-im[q]*ci,xi=re[q]*ci+im[q]*cr;re[q]=re[p]-xr;im[q]=im[p]-xi;re[p]+=xr;im[p]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}
@@ -548,18 +549,18 @@ for(let f=0;f<F;f++){const[rr,ri]=spec(ref,f),[re,im]=spec(mic,f);for(let k=0;k<
 fft(re,im,true);for(let i=0;i<N;i++){out[f*H+i]+=re[i]*W[i];norm[f*H+i]+=W[i]*W[i]}}
 for(let i=0;i<out.length;i++)out[i]=norm[i]>.1?out[i]/norm[i]:mic[i];return out}
 let recPick='mix',preview;
-const LEVELS=['Pads','Cues','Click','My recording'];
-opt.mix=opt.mix||[100,100,40,100];
+const LEVELS=['Pads','Cues','Click','My recording','Drums'];
+opt.mix=opt.mix||[100,100,40,100];opt.mix[4]=opt.mix[4]??100;
 function halt(){try{preview?.stop()}catch(e){}preview=null}
 
 async function record_(simple){await init();buses();const t={simple};
 if(opt.mic){try{t.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});await ac.resume();t.mic=ac.createMediaStreamSource(t.stream)}catch(e){return show('Mic unavailable. Open the app link in Safari or Chrome and allow the mic, or turn Mic off.')}}
 take=t;if(P)capture();draw()}
 function recorder_(c,simple){el('h3',{textContent:'Record live'},c);
-if(take?.done){const names=[['mix','One mix (MP3)'],['all','All tracks separately'],['0','Pads only'],...(take.simple?[]:[['1','Cues only']]),['2','Click only'],...(take.mic?[['3','My recording only']]:[])];if(!names.some(x=>x[0]===recPick))recPick='mix';
+if(take?.done){const names=[['mix','One mix (MP3)'],['all','All tracks separately'],['0','Pads only'],...(take.simple?[]:[['1','Cues only']]),['2','Click only'],...(take.mic?[['3','My recording only']]:[]),...(takeHasDrums(take)?[['4','Drums only']]:[])];if(!names.some(x=>x[0]===recPick))recPick='mix';
 pick('Export as',c,names,recPick,v=>{recPick=v;halt();draw()});
-if(recPick==='mix'){for(const n of[0,...(take.simple?[]:[1]),2,...(take.mic?[3]:[])]){const i=field(LEVELS[n]+' '+opt.mix[n]+'%',c,100,()=>{},'range');i.max=200;i.value=opt.mix[n];i.oninput=()=>{opt.mix[n]=+i.value;i.parentNode.firstChild.textContent=LEVELS[n]+' '+i.value+'%';halt();save()}}
-btn(preview?'Stop preview':'▶ Preview mix',row(c),async()=>{if(preview){halt();return draw()}show('Mixing…');await ac.resume();const[L,R]=mixdown(take),b=ac.createBuffer(2,L.length,ac.sampleRate);b.copyToChannel(L,0);b.copyToChannel(R,1);preview=ac.createBufferSource();preview.buffer=b;preview.connect(ac.destination);preview.onended=()=>{preview=null};preview.start();draw();show('Previewing your mix')})}
+if(recPick==='mix'){for(const n of[0,...(take.simple?[]:[1]),2,...(take.mic?[3]:[]),...(takeHasDrums(take)?[4]:[])]){const i=field(LEVELS[n]+' '+opt.mix[n]+'%',c,100,()=>{},'range');i.max=200;i.value=opt.mix[n];i.oninput=()=>{opt.mix[n]=+i.value;i.parentNode.firstChild.textContent=LEVELS[n]+' '+i.value+'%';halt();save()}}
+btn(preview?'Stop preview':'▶ Preview mix',row(c),async()=>{if(preview){halt();return draw()}show('Mixing…');await ac.resume();await drumTrack(take);const[L,R]=mixdown(take),b=ac.createBuffer(2,L.length,ac.sampleRate);b.copyToChannel(L,0);b.copyToChannel(R,1);preview=ac.createBufferSource();preview.buffer=b;preview.connect(ac.destination);preview.onended=()=>{preview=null};preview.start();draw();show('Previewing your mix')})}
 if(take.mic)field('Fine-tune my timing (ms). Higher moves it earlier',c,opt.nudge??0,v=>{opt.nudge=num(v,-300,300,0);halt();save()},'number');
 const r=row(c);btn('Save',r,()=>{halt();saveTake()},'on');btn('Discard',r,e=>{const x=e.target;if(x.dataset.a){halt();take=null;draw()}else{x.dataset.a=1;x.textContent='Tap again'}});return}
 if(!take)btn('Mic: '+(opt.mic?'on':'off'),row(c),()=>{opt.mic=!opt.mic;save();draw()},opt.mic?'on':'');
@@ -567,24 +568,81 @@ btn(!take?'Record':take.nodes?'Stop recording':'Ready: press Play (tap to cancel
 function raw(t,n){const all=new Int16Array(t.data[n].reduce((a,c)=>a+c.length,0));let at=0;for(const c of t.data[n]){all.set(c,at);at+=c.length}return all}
 function prepare(t){if(t.clean!==undefined)return;const mono=a=>{const o=new Float32Array(a.length/2);for(let i=0;i<o.length;i++)o[i]=(a[2*i]+a[2*i+1])/65536;return o},rate=ac.sampleRate,mic=mono(raw(t,3)),back=[0,1,2].map(n=>mono(raw(t,n))),ref=back[0].map((v,i)=>v+back[1][i]+back[2][i]);
 const click=back[2].some(v=>Math.abs(v)>.01)?back[2]:ref,ms=findDelay(mic,click,rate),D=Math.round(rate*(ms??150)/1000),m=new Float32Array(mic.length);m.set(mic.subarray(D));t.found=ms;t.clean=ms===null?m:removeBleed(m,ref)}
-function track(t,n){if(n<3)return raw(t,n);prepare(t);const m=t.clean,o=Math.round(ac.sampleRate*(opt.nudge??0)/1000),out=new Int16Array(m.length*2);for(let i=0;i<m.length;i++)out[2*i]=out[2*i+1]=Math.max(-1,Math.min(1,m[i+o]||0))*32767;return out}
-function mixdown(t){const use=[0,1,2,...(t.mic?[3]:[])],tr=use.map(n=>{const d=track(t,n);let g=opt.mix[n]/100;if(n===3){let p=1;for(const v of d)p=Math.max(p,Math.abs(v));g*=Math.min(8,22000/p)}return{d,g}}),len=tr[0].d.length/2,L=new Float32Array(len),R=new Float32Array(len);
+function track(t,n){if(n===4)return t.dr;if(n<3)return raw(t,n);prepare(t);const m=t.clean,o=Math.round(ac.sampleRate*(opt.nudge??0)/1000),out=new Int16Array(m.length*2);for(let i=0;i<m.length;i++)out[2*i]=out[2*i+1]=Math.max(-1,Math.min(1,m[i+o]||0))*32767;return out}
+function mixdown(t){const use=[0,1,2,...(t.mic?[3]:[]),...(t.dr?[4]:[])],tr=use.map(n=>{const d=track(t,n);let g=opt.mix[n]/100;if(n===3){let p=1;for(const v of d)p=Math.max(p,Math.abs(v));g*=Math.min(8,22000/p)}return{d,g}}),len=tr[0].d.length/2,L=new Float32Array(len),R=new Float32Array(len);
 for(const{d,g}of tr)for(let i=0;i<len;i++){L[i]+=(d[2*i]||0)*g/32768;R[i]+=(d[2*i+1]||0)*g/32768}
 let m=0;for(let i=0;i<len;i++)m=Math.max(m,Math.abs(L[i]),Math.abs(R[i]));if(m>.89)for(let i=0;i<len;i++){L[i]*=.89/m;R[i]*=.89/m}return[L,R]}
-async function saveTake(){const t=take;if(!t)return;try{show('Preparing your recording…');const use=(t.simple?[0,2]:[0,1,2]).concat(t.mic?[3]:[]),names=[...TRACKS,'4 My recording'];
+async function saveTake(){const t=take;if(!t)return;try{show('Preparing your recording…');await drumTrack(t);const use=(t.simple?[0,2]:[0,1,2]).concat(t.mic?[3]:[],t.dr?[4]:[]),names=[...TRACKS,'4 My recording','5 Drums'];
 if(recPick==='mix'){const[L,R]=mixdown(t);
-const d=window.claude&&await claude.use('downloads');if(!d)return show('Saving isn’t available in this view.');await d.save({filename:'Live mix.mp3',data:encode({getChannelData:n=>n?R:L},'mp3',ac.sampleRate)});return show('Saved.')}
+const d=await saver();if(!d)return show('Saving isn’t available in this view.');await d.save({filename:'Live mix.mp3',data:encode({getChannelData:n=>n?R:L},'mp3',ac.sampleRate)});return show('Saved.')}
 await saveZip((recPick==='all'?use:[+recPick]).map(n=>[names[n]+'.wav',wav([track(t,n)],ac.sampleRate)]),'Live recording')}catch(e){show('The file wasn’t saved ('+(e?.code||e?.message||'error')+').')}}
-async function exportStems(songs,name){try{const parts=[[],[],[]];let rate=44100;for(const[i,x]of songs.entries()){for(const[n,m]of['pad','c','k'].entries()){show('Preparing song '+(i+1)+' of '+songs.length+', track '+(n+1)+'…');const r=await render(copy(x),m);parts[n].push(stereo(r.getChannelData(0),r.getChannelData(1)))}}
-await saveZip(parts.map((d,n)=>[TRACKS[n]+' - '+songs[0].bpm+'bpm.wav',wav(d,rate)]),name)}catch(e){show('The file wasn’t saved ('+(e?.code||e?.message||'error')+').')}}
+async function exportStems(songs,name){try{const kinds=['pad','c','k',...(songs.some(hasDrums)?['d']:[])],parts=kinds.map(()=>[]);let rate=44100;for(const[i,x]of songs.entries()){for(const[n,m]of kinds.entries()){show('Preparing song '+(i+1)+' of '+songs.length+', track '+(n+1)+'…');const r=await render(copy(x),m);parts[n].push(stereo(r.getChannelData(0),r.getChannelData(1)))}}
+await saveZip(parts.map((d,n)=>[[...TRACKS,'4 Drums'][n]+' - '+songs[0].bpm+'bpm.wav',wav(d,rate)]),name)}catch(e){show('The file wasn’t saved ('+(e?.code||e?.message||'error')+').')}}
 async function zip(files){const T=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n}),body=[],dir=[];let off=0,size=0;
 const rec=(len,f)=>{const v=new DataView(new ArrayBuffer(len));f((o,x)=>v.setUint16(o,x,true),(o,x)=>v.setUint32(o,x,true));return v};
 for(const[name,blob]of files){const d=new Uint8Array(await blob.arrayBuffer()),nm=new TextEncoder().encode(name);let c=-1;for(let i=0;i<d.length;i++)c=T[(c^d[i])&255]^(c>>>8);c=(c^-1)>>>0;
 body.push(rec(30,(a,b)=>{b(0,0x04034b50);a(4,20);b(14,c);b(18,d.length);b(22,d.length);a(26,nm.length)}),nm,d);dir.push(rec(46,(a,b)=>{b(0,0x02014b50);a(4,20);a(6,20);b(16,c);b(20,d.length);b(24,d.length);a(28,nm.length);b(42,off)}),nm);off+=30+nm.length+d.length;size+=46+nm.length}
 return new Blob([...body,...dir,rec(22,(a,b)=>{b(0,0x06054b50);a(8,files.length);a(10,files.length);b(12,size);b(16,off)})],{type:'application/zip'})}
-async function saveZip(files,name){const d=window.claude&&await claude.use('downloads');if(!d)return show('Saving isn’t available in this view.');await d.save({filename:(name.replace(/[^\w ]+/g,'')||'tracks')+(files.length>1?' tracks':' '+files[0][0].slice(2,-4))+'.zip',data:await zip(files)});show('Saved. Unzip, then drag into your DAW.')}
+async function saver(){if(window.claude)return claude.use('downloads');return{save:async({filename,data})=>{const u=URL.createObjectURL(data),a=Object.assign(document.createElement('a'),{href:u,download:filename});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}}}
+async function saveZip(files,name){const d=await saver();if(!d)return show('Saving isn’t available in this view.');await d.save({filename:(name.replace(/[^\w ]+/g,'')||'tracks')+(files.length>1?' tracks':' '+files[0][0].slice(2,-4))+'.zip',data:await zip(files)});show('Saved. Unzip, then drag into your DAW.')}
 async function give(data,name,type){let filename=(name.replace(/[^\w ]+/g,'')||'tracks')+'.'+type;if(type==='wav'){data=await zip([[filename,data]]);filename=filename.replace(/wav$/,'zip')}
-const d=window.claude&&await claude.use('downloads');if(!d)return show('Saving isn’t available in this view.');await d.save({filename,data});show(type==='wav'?'Saved. Unzip to get the WAV.':'Saved.')}
+const d=await saver();if(!d)return show('Saving isn’t available in this view.');await d.save({filename,data});show(type==='wav'?'Saved. Unzip to get the WAV.':'Saved.')}
 async function exportSong(s,mode,type){show('Preparing your file…');try{await give(encode(await render(copy(s),mode),type),s.n,type)}catch(e){show('The file wasn’t saved ('+(e?.code||e?.message||'error')+').')}}
+// ---- Drums (trial): synthesized, locked to the bar clock. Off until a beat is picked. ----
+const BEATS={swell:'Cymbal swells',kick:'Soft kick pulse',rim:'Rim-click groove',half:'Half-time',toms:'Floor tom pulse',build:'Snare build',drive:'Driving groove',big:'Big anthem'};
+const suggest=n=>/pre/i.test(n)?['build','toms','rim']:/chorus|refrain/i.test(n)?['drive','big','half']:/bridge/i.test(n)?['toms','build','big']:/verse/i.test(n)?['rim','kick','half']:/intro|outro|end/i.test(n)?['swell','kick','toms']:['half','drive','kick'];
+const drumParts=s=>s.quick?(s.dp||[]):s.parts, hasDrums=s=>drumParts(s).some(p=>p.dr);
+let drumBus,drumNodes=[],noiseBuf=new WeakMap();
+function hit(c,out,kind,t,v){let n=noiseBuf.get(c);if(!n){n=c.createBuffer(1,c.sampleRate*3,c.sampleRate);const d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noiseBuf.set(c,n)}
+const made=[],env=(src,len,a,type,f,at=.001)=>{const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.001,a*v),t+at);g.gain.exponentialRampToValueAtTime(.0001,t+at+len);let x=src;if(type){const q=c.createBiquadFilter();q.type=type;q.frequency.value=f;x=src.connect(q)}x.connect(g).connect(out);src.start(t);src.stop(t+at+len+.02);made.push(src)},
+noise=(...a)=>{const q=c.createBufferSource();q.buffer=n;env(q,...a)},tone=(f,to,len,a,type='sine')=>{const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+len);env(o,len,a)};
+if(kind==='kick')tone(130,45,.35,1);
+else if(kind==='snare'){tone(200,160,.12,.4,'triangle');noise(.22,.55,'highpass',1500)}
+else if(kind==='rim'){tone(820,780,.04,.35,'square');noise(.03,.3,'bandpass',2500)}
+else if(kind==='hat')noise(.05,.18,'highpass',8000);
+else if(kind==='ride')noise(.25,.16,'highpass',6000);
+else if(kind==='crash')noise(1.8,.35,'highpass',4000);
+else if(kind==='tom')tone(110,75,.3,.7);
+else if(kind==='tomhi')tone(180,130,.22,.6);
+else if(kind==='swell')noise(.4,.3,'highpass',3500,v.len||1.5);
+return made}
+// One bar of part p (i = bar within it). Time is counted in 16ths, so any tempo stays on the click.
+function drumBar(c,out,t,s,b){const ps=drumParts(s),tot=ps.reduce((a,p)=>a+p.bars,0);if(b<0||!tot)return[];if(s.quick)b%=tot;
+let at=0,j=0;for(;j<ps.length&&b>=at+ps[j].bars;j++)at+=ps[j].bars;const p=ps[j];if(!p?.dr)return[];
+const i=b-at,id=p.dr,six=15/s.bpm,N=Math.round(s.num*16/s.den),comp=s.den===8&&s.num%3===0,back=comp?[6,18]:s.num===3?[8]:[4,12],half=comp?[6]:[8],out_=[];
+const put=(k,x,v=1)=>out_.push(...hit(c,out,k,t+x*six,v)),every=(k,step,v)=>{for(let x=0;x<N;x+=step)put(k,x,x%4?v*.7:v)},eighth=2,beat=comp?6:4;
+if(id==='swell'){if(i===p.bars-1){const g=c.createGain();g.gain.value=1;g.connect(out);const n=hit(c,g,'swell',t,1);out_.push(...n)}else if(!i)put('crash',0,.5)}
+else if(id==='kick'){for(let x=0;x<N;x+=beat)put('kick',x,.6)}
+else if(id==='rim'){put('kick',0,.7);if(N>8)put('kick',10,.5);back.forEach(x=>x<N&&put('rim',x));every('hat',eighth,.8)}
+else if(id==='half'){put('kick',0);if(N>8)put('kick',comp?10:14,.6);half.forEach(x=>x<N&&put('snare',x));every('hat',eighth,.8)}
+else if(id==='toms'){every('tom',eighth,.7);for(let x=0;x<N;x+=beat)put('kick',x,.7)}
+else if(id==='build'){const q=(i+1)/p.bars,step=q<=.5?4:q<1?2:1;for(let x=0;x<N;x+=step)put('snare',x,.3+.7*(i+x/N)/p.bars);for(let x=0;x<N;x+=beat)put('kick',x,.7)}
+else{const big=id==='big';if(!i)put('crash',0);back.forEach(x=>x<N&&put('snare',x));if(big)for(let x=0;x<N;x+=beat){put('kick',x);put('crash',x,.3)}else{put('kick',0);put('kick',6,.7);put('kick',8,.9);every('ride',eighth,1)}}
+const nx=ps[j+1]||(s.quick&&ps[0]);if(i===p.bars-1&&nx?.dr&&nx.dr!=='swell'&&!['swell','kick','build'].includes(id)&&N>=8){put('tomhi',N-4,.7);put('tomhi',N-3,.8);put('tom',N-2,.9);put('tom',N-1)}
+return out_}
+const dvol=()=>(opt.dvol??80)/100;
+function liveDrums(s,b,t){if(!drumBus){drumBus=ac.createGain();drumBus.connect(padPan)}const src=s.quick?db.quick:s;drumBus.gain.setValueAtTime(dvol(),ac.currentTime);drumNodes=drumNodes.slice(-200).concat(drumBar(ac,drumBus,t,{...s,dp:src.dp},b))}
+function hush(){drumNodes.forEach(n=>{try{n.stop()}catch(e){}});drumNodes=[]}
+setInterval(()=>{if(drumBus&&ac)drumBus.gain.setTargetAtTime(mute?0:dvol(),ac.currentTime,mute?.6:.05)},200);
+// Recorded takes: drums are rebuilt from the bar log, so they can be added or changed after recording.
+const current=s=>s.quick?{...s,dp:db.quick.dp}:(list()?.songs.find(x=>x.n===s.n)||s);
+const takeHasDrums=t=>(t.log||[]).some(e=>hasDrums(current(e.s)));
+async function drumTrack(t){delete t.dr;if(!takeHasDrums(t))return;const len=t.data[0].reduce((a,c)=>a+c.length,0)/2,c=new OfflineAudioContext(1,len,ac.sampleRate),g=c.createGain();g.gain.value=dvol();g.connect(c.destination);
+for(const e of t.log)if(e.t-t.t0>=0)drumBar(c,g,e.t-t.t0,current(e.s),e.b);const d=(await c.startRendering()).getChannelData(0);t.dr=new Int16Array(len*2);for(let i=0;i<len;i++)t.dr[2*i]=t.dr[2*i+1]=Math.max(-1,Math.min(1,d[i]))*32767}
+let drumOpen=false;
+function drumCard(s){const d=el('details',{open:drumOpen},el('div',{className:'card'},$('main')));d.ontoggle=()=>drumOpen=d.open;el('summary',{textContent:'Drums (optional)'+(hasDrums(s)?', on':'')},d);
+const ps=s.quick?(s.dp=s.dp||[]):s.parts,done=()=>{save();draw()};
+if(!ps.length)el('small',{textContent:s.quick?'Add a section to give it a beat.':'Add song parts first.'},d);
+ps.forEach((p,i)=>{const r=row(d);if(s.quick){pick('Section '+(i+1),r,NAMES.map(n=>[n,n]),p.name,v=>{p.name=v;done()});field('Bars',r,p.bars,v=>{p.bars=num(v,1,128,4);done()},'number')}
+const q=el('select',{ariaLabel:'Drum beat for '+p.name},el('label',{textContent:s.quick?'Beat':p.name+', '+p.bars+' bars'},r));el('option',{value:'',textContent:'No drums'},q);
+const sug=suggest(p.name);for(const[title,ids]of[['Suggested',sug],['Other beats',Object.keys(BEATS).filter(k=>!sug.includes(k))]]){const g=el('optgroup',{label:title},q);for(const k of ids)el('option',{value:k,textContent:BEATS[k],selected:p.dr===k},g)}
+q.onchange=()=>{p.dr=q.value;if(P&&!P.s.quick&&P.s.n===s.n&&P.s.parts[i])P.s.parts[i].dr=q.value;done()};
+btn('▶',r,async()=>{await init();await ac.resume();if(!p.dr)return show('Pick a beat first.');hush();const one={...s,quick:false,parts:[{...p,bars:2}]};for(let b=0;b<2;b++)liveDrums(one,b,ac.currentTime+.1+b*barLen(s))},'s');
+if(s.quick)btn('✕',r,()=>{ps.splice(i,1);done()},'s')});
+const r=row(d);if(s.quick)btn('+ Add section',r,()=>{const n=ps.length?'Chorus':'Verse';ps.push({name:n,bars:8,dr:suggest(n)[0]});done()});
+if(ps.length)btn('Use suggested beats',r,()=>{ps.forEach((p,i)=>{p.dr=p.dr||suggest(p.name)[0];if(P&&P.s.n===s.n&&P.s.parts[i])P.s.parts[i].dr=p.dr});done()});
+if(s.quick&&hasDrums(s))btn('Save drum reference (MP3)',r,()=>exportSong({...s,n:'Drum reference',parts:ps},'ref','mp3'));
+if(hasDrums(s)){const v=field('Drum volume',d,opt.dvol??80,x=>{opt.dvol=+x;save()},'range');v.max=150;v.value=opt.dvol??80}}
+
 draw();
 </script></body></html>
