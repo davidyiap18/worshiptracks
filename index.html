@@ -23,7 +23,7 @@ frame.addEventListener('load',()=>{
   const doc=frame.contentDocument;
   if(!doc){status.textContent='Could not access the app frame.';return;}
   const patch=doc.createElement('script');
-  patch.src='./meter-drum-fix.js?v=20261224-posttake2';
+  patch.src='./meter-drum-fix.js?v=20261224-drum-audio-fix';
   patch.onload=()=>{
     try{
       if(typeof frame.contentWindow.draw!=='function')throw new Error('App redraw function was not found.');
