@@ -127,13 +127,13 @@ function drumRow(s,p,i,c){
  const rangeRow=row(c);
  field('Bars to assign (e.g. 1-2, 4)',rangeRow,p.rangeText||('1-'+Math.min(2,p.bars)),v=>{p.rangeText=v;save()},'text');
  const grooveRow=row(c);
- beatPick(grooveRow,'Drum groove',s,p.name,p.pendingGroove||p.dr||'',1,v=>{p.pendingGroove=v;save();draw()});
+ beatPick(grooveRow,'Drum groove',s,p.name,p.pendingGroove!==undefined?p.pendingGroove:(p.dr||''),1,v=>{p.pendingGroove=v;save();draw()});
  btn('Apply groove to bars',row(c),()=>{
   const raw=String(p.rangeText||('1-'+Math.min(2,p.bars)));
   const chosen=new Set();
   let valid=true;
   for(const token of raw.split(',')){
-   const m=token.trim().match(/^(\\d+)(?:\\s*-\\s*(\\d+))?$/);
+   const m=token.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
    if(!m){valid=false;break;}
    const a=Number(m[1]),b=Number(m[2]||m[1]);
    if(a<1||b<a||b>p.bars){valid=false;break;}
