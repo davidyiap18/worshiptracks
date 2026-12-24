@@ -34,8 +34,8 @@ function drumBar(c,out,t,s,b){
  }
  else if(id==='swell'){if(i===p.bars-1)put('swell',Math.max(0,N-3/six),1);else if(!i)put('crash',0,.5)}
  else if(id==='kick'){for(let x=0;x<N;x+=pulse)put('kick',x,.6)}
- else if(id==='rim'){put('kick',0,.7);if(N>8)put('kick',compound||fiveEight?6:8,.5);back.forEach(x=>put('rim',x));every('hat',2,.8)}
- else if(id==='half'){put('kick',0);if(N>8)put('kick',compound||fiveEight?6:8,.6);half.forEach(x=>put('snare',x));every('hat',2,.8)}
+ else if(id==='rim'){put('kick',0,.7);if(N>8)put('kick',meter4?10:compound||fiveEight?6:8,.5);back.forEach(x=>put('rim',x));every('hat',2,.8)}
+ else if(id==='half'){put('kick',0);if(N>8)put('kick',meter4?14:compound||fiveEight?6:8,.6);half.forEach(x=>put('snare',x));every('hat',2,.8)}
  else if(id==='toms'){every('tom',2,.7);for(let x=0;x<N;x+=pulse)put('kick',x,.7)}
  else if(id==='build'){const q=(i+1)/p.bars,step=q<=.5?4:q<1?2:1;for(let x=0;x<N;x+=step)put('snare',x,.3+.7*(i+x/N)/p.bars);for(let x=0;x<N;x+=pulse)put('kick',x,.7)}
  else{
