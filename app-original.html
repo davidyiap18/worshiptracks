@@ -1051,7 +1051,17 @@ for(let n=0;n<100;n++){await new Promise(r=>setTimeout(r,100));an.getFloatTimeDo
 src.disconnect();const m=$('meter');if(m){m.firstChild.style.width='0';m.lastChild.textContent=name+(top>.01?': signal received. Ready to record.':': no signal. Check the cable, power and pedal output level.')}}
 catch(e){show(e.name==='NotAllowedError'?'Allow the microphone to use any audio input.':'Input test failed ('+e.name+').')}finally{x?.getTracks().forEach(t=>t.stop());session('playback');testing=false}}
 navigator.mediaDevices?.addEventListener?.('devicechange',async()=>{if(take)return;await listInputs();if(!inputs.some(d=>d.deviceId===opt.input))opt.input='';draw();show('Audio devices changed. Tap “Find and test input”.')});
-const recBase=recorder_;recorder_=(c,...a)=>{if(!take){pick('What are you recording?',c,[['voice','Voice or acoustic (microphone)'],['line','Instrument or DAW (line in / audio interface)']],opt.source||'voice',v=>{opt.source=v;save();draw()});
+// iPhone home-screen app: hand over to Safari, carrying setlists and grooves in the link.
+const homeApp=()=>navigator.standalone===true||window.top.navigator.standalone===true;
+function safariLink(){const t=window.top.location,d=encodeURIComponent(JSON.stringify({lists:(db.lists||[]).filter(l=>!l.live),quick:db.quick,custom:MINE()}));return t.origin+t.pathname+'#wt='+d}
+function handOver(c){if(!homeApp())return;el('small',{textContent:'Using a pedal or audio interface? Record in Safari. Your setlists and grooves come with you.'},c);
+btn('Open in Safari to record',c,()=>{window.top.location.href='x-safari-'+safariLink()},'on');
+btn('Didn’t open? Copy the link',c,async()=>{try{await navigator.clipboard.writeText(safariLink());show('Copied. Paste it into Safari’s address bar.')}catch(e){show('Could not copy the link.')}},'link')}
+(()=>{const t=window.top,h=t.location.hash;if(!h.startsWith('#wt='))return;t.history.replaceState(null,'',t.location.pathname+t.location.search);
+try{const x=JSON.parse(decodeURIComponent(h.slice(4)));if(!window.confirm('Bring your setlists and grooves into this browser?'))return;db.lists=db.lists||[];
+for(const l of x.lists||[])if(!db.lists.some(m=>JSON.stringify(m)===JSON.stringify(l)))db.lists.push(l);if(x.quick)db.quick=x.quick;
+for(const[id,g]of Object.entries(x.custom||{})){MINE()[id]=g;register(id,g)}save();draw();show('Your setlists are here.')}catch(e){show('Could not bring your setlists across.')}})();
+const recBase=recorder_;recorder_=(c,...a)=>{if(!take){handOver(c);pick('What are you recording?',c,[['voice','Voice or acoustic (microphone)'],['line','Instrument or DAW (line in / audio interface)']],opt.source||'voice',v=>{opt.source=v;save();draw()});
 pick('Input device',c,[['','Phone or computer default'],...inputs.map((d,i)=>[d.deviceId,d.label||'Input '+(i+1)])],opt.input||'',v=>{opt.input=v;save()});
 btn('Find and test input',c,testInput,'link');el('div',{id:'meter'},c).append(el('b',{}),el('small',{textContent:opt.input?'':'Plug in your device, then tap “Find and test input”.'}))}pick('Listening on (for recording)',c,[['phones','Headphones'],['bt','External Bluetooth speaker'],['phone','Phone speaker']],opt.mon||'phone',v=>{opt.mon=v;save();draw()});recBase(c,...a)};
 // Compact dock: one main row, extra controls behind ⋯
